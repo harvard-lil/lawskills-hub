@@ -7,7 +7,12 @@ const detailPanel = document.getElementById('traces-detail');
 overlay.addEventListener('click', e => { if (e.target === overlay) closeDetail(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
 
-function closeDetail() { overlay.classList.remove('open'); }
+let detailRequest = 0;
+
+function closeDetail() {
+    ++detailRequest;
+    overlay.classList.remove('open');
+}
 
 function scoreClass(s) { return s >= 75 ? 'score-high' : s >= 50 ? 'score-mid' : 'score-low'; }
 function scoreColor(s) { return s >= 75 ? '#16a34a' : s >= 50 ? '#d97706' : '#dc2626'; }
@@ -155,13 +160,15 @@ function renderTimelineGrid(skillData) {
 // Detail panel
 
 async function loadDetail(path) {
+    const request = ++detailRequest;
     detailPanel.innerHTML = '<p class="traces-empty">Loading trace…</p>';
     overlay.classList.add('open');
     try {
         const resp = await fetch(path);
         const data = await resp.json();
-        renderDetail(data);
+        if (request === detailRequest) renderDetail(data);
     } catch (e) {
+        if (request !== detailRequest) return;
         detailPanel.innerHTML = `<p class="traces-empty" style="color:#dc2626">Failed to load trace: ${esc(e.message)}</p>`;
     }
 }
